@@ -20,11 +20,15 @@ def parse(blocks: list[dict]) -> dict:
         if d and out["delivered_date"] is None:
             raw = d.group(1)
             try:
-                value = datetime.strptime(raw, "%d/%m/%Y").date().isoformat()
-            except ValueError:
-                if "▒" in raw:
+                if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", raw):
+                    fmt = "%Y-%m-%d"
+                elif re.fullmatch(r"[0-9]{2}([/-])[0-9]{2}\1[0-9]{4}", raw):
+                    fmt = "%d/%m/%Y" if "/" in raw else "%d-%m-%Y"
+                else:
                     continue
-                value = raw                      # giữ nguyên chuỗi gốc để không mất thông tin
+                value = datetime.strptime(raw, fmt).date().isoformat()
+            except ValueError:
+                continue
             out["delivered_date"], out["date_bbox"] = value, list(b["bbox"])
     out["ask_back"] = out["delivered_date"] is None
     return out
