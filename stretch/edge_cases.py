@@ -36,11 +36,23 @@ def test_policy_transition(day, policy):
     assert knowledge.lookup(POLICIES, day)["policy_id"] == policy
 
 
-def test_receipt_date():
-    block = {"text": "Ngày giao: 28-11-2026", "bbox": [1, 2, 30, 40]}
+@pytest.mark.parametrize("raw, expected", [
+    ("28-11-2026", "2026-11-28"),
+    ("29/02/2024", "2024-02-29"),
+    ("2026-11-28", "2026-11-28"),
+    ("29/02/2026", None),
+    ("31-04-2026", None),
+    ("28-11/2026", None),
+    ("▒▒/▒▒/▒▒▒▒", None),
+    ("đã duyệt", None),
+])
+def test_receipt_date(raw, expected):
+    block = {"text": f"Ngày giao: {raw}", "bbox": [1, 2, 30, 40]}
     result = receipt.parse([block])
-    assert result["delivered_date"] == "2026-11-28"
-    assert result["date_bbox"] == block["bbox"]
+    assert result["delivered_date"] == expected
+    assert result["date_bbox"] == (block["bbox"] if expected else None)
+    assert result["ask_back"] is (expected is None)
+    assert result["raw_text"] == [block["text"]]
 
 
 @pytest.mark.parametrize("fault", ["timeout_before_commit", "timeout_after_commit"])
