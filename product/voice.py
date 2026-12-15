@@ -27,9 +27,12 @@ def parse(transcript: str) -> dict:
             word = token.group().lower()
             if word in FILLERS:
                 continue
-            if word not in WORD2DIGIT:
+            if not digits and re.fullmatch(r"[0-9]{3}", word):
+                digits = word
+            elif word in WORD2DIGIT:
+                digits += WORD2DIGIT[word]
+            else:
                 break
-            digits += WORD2DIGIT[word]
             end = marker.end() + token.end()
             if len(digits) == 3:
                 break

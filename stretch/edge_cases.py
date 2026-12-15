@@ -12,6 +12,11 @@ from product import act, decide, knowledge, memory, receipt, voice
     ("DH-123, sửa thành đê hát không hai ba", "DH-023"),
     ("đê hát một hai ba, sửa thành DH-045", "DH-045"),
     ("không phải đơn này, đê hát một không hai", "DH-102"),
+    ("đê hát hai bảy không", "DH-270"),
+    ("đê hát 207", "DH-207"),
+    ("DH-123, à nhầm đê hát 007", "DH-007"),
+    ("đê hát 20", None),
+    ("đê hát 2078", None),
     ("đê hát một hai", None),
     ("DH-123, à nhầm đê hát bốn năm", None),
 ])
