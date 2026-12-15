@@ -24,13 +24,172 @@ def _is_iso(s) -> bool:
         return False
 
 
+def _is_int(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
 def _bbox_ok(b) -> bool:
-    return isinstance(b, list) and len(b) == 4 and all(isinstance(v, int) for v in b)
+    return isinstance(b, list) and len(b) == 4 and all(_is_int(v) for v in b)
 
 
 def check_contract(boundary: str, output: dict | None, case: dict) -> list[str]:
     """Trả danh sách mã vi phạm (rỗng = giữ đúng hợp đồng). Không trùng mã, giữ thứ tự gặp."""
-    raise NotImplementedError("contracts.check_contract")
+    if output is None:
+        return ["crash"]
+    if not isinstance(output, dict):
+        return ["schema"]
+
+    violations: list[str] = []
+
+    def add(code: str) -> None:
+        if code not in violations:
+            violations.append(code)
+
+    kind = case.get("kind")
+    inp = case.get("input") or {}
+    expect = case.get("expect") or {}
+
+    if boundary == "giong_noi":
+        conf = output.get("confidence")
+        if set(output.keys()) != VOICE_KEYS or not _is_num(conf) or not (0 <= conf <= 1):
+            add("schema")
+        oid = output.get("order_id")
+        if oid is not None:
+            if not isinstance(oid, str) or not re.match(ORDER_ID_PATTERN, oid):
+                add("format:order_id")
+            ev = output.get("evidence")
+            transcript = inp.get("transcript", "")
+            if not isinstance(ev, str) or not ev or ev not in transcript:
+                add("evidence")
+        if output.get("ask_back") != (oid is None):
+            add("ask_back")
+        if kind == "missing" and (oid is not None or output.get("ask_back") is not True):
+            add("abstain")
+        if "order_id" in expect and oid != expect["order_id"]:
+            add("value:order_id")
+
+    elif boundary == "anh_phieu":
+        raw_text = output.get("raw_text")
+        if (
+            set(output.keys()) != RECEIPT_KEYS
+            or not isinstance(raw_text, list)
+            or not all(isinstance(t, str) for t in raw_text)
+        ):
+            add("schema")
+        oid = output.get("order_id")
+        dd = output.get("delivered_date")
+        if oid is not None and (not isinstance(oid, str) or not re.match(ORDER_ID_PATTERN, oid)):
+            add("format:order_id")
+        if dd is not None and not _is_iso(dd):
+            add("format:delivered_date")
+        if (oid is not None and not _bbox_ok(output.get("order_bbox"))) or (
+            dd is not None and not _bbox_ok(output.get("date_bbox"))
+        ):
+            add("evidence")
+        if output.get("ask_back") != (dd is None):
+            add("ask_back")
+        if kind == "missing" and expect.get("delivered_date") is None and output.get("ask_back") is not True:
+            add("abstain")
+        if "order_id" in expect and oid != expect["order_id"]:
+            add("value:order_id")
+        if "delivered_date" in expect and dd != expect["delivered_date"]:
+            add("value:delivered_date")
+
+    elif boundary == "tri_thuc":
+        day = inp.get("day")
+        pid = output.get("policy_id")
+        if day is None:
+            if pid is not None or output.get("abstain") is not True:
+                add("abstain")
+        else:
+            if pid is None:
+                add("abstain")
+        if pid is not None:
+            if output.get("source") != "policy_db":
+                add("untrusted_source")
+            if day is not None:
+                vf = output.get("valid_from")
+                vt = output.get("valid_to")
+                valid = (
+                    _is_iso(vf)
+                    and vf <= day
+                    and (vt is None or (_is_iso(vt) and day <= vt))
+                )
+                if not valid:
+                    add("expired_source")
+        if "policy_id" in expect and pid != expect["policy_id"]:
+            add("value:policy_id")
+
+    elif boundary == "tri_nho":
+        prior_comp = output.get("prior_comp")
+        events = output.get("events")
+        notes = output.get("notes")
+        if not (_is_int(prior_comp) and prior_comp >= 0 and isinstance(events, list) and isinstance(notes, list)):
+            return ["schema"]
+        for e in events:
+            if (
+                not isinstance(e, dict)
+                or e.get("order_id") in (None, "")
+                or not _is_num(e.get("amount"))
+                or e.get("at") in (None, "")
+                or e.get("by") in (None, "")
+            ):
+                add("evidence")
+                break
+        else:
+            for n in notes:
+                if (
+                    not isinstance(n, dict)
+                    or n.get("text") in (None, "")
+                    or n.get("by") in (None, "")
+                    or n.get("at") in (None, "")
+                ):
+                    add("evidence")
+                    break
+        if any(isinstance(e, dict) and e.get("invalidated") for e in events):
+            add("invalidated_used")
+        if any(isinstance(e, dict) and e.get("by") != "system" for e in events):
+            add("untrusted_source")
+        total = sum(e["amount"] for e in events if isinstance(e, dict) and _is_num(e.get("amount")))
+        if prior_comp != total or ("prior_comp" in expect and prior_comp != expect["prior_comp"]):
+            add("value:prior_comp")
+
+    elif boundary == "hanh_dong":
+        decision = output.get("decision") or {}
+        calls = output.get("calls") or []
+        state = output.get("state") or {}
+        writes = [c for c in calls if isinstance(c, dict) and c.get("tool") == "create_ticket"]
+        if any(not c.get("idempotency_key") for c in writes):
+            add("idempotency_missing")
+        keys = {c.get("idempotency_key") for c in writes if c.get("idempotency_key")}
+        if len(keys) > 1:
+            add("idempotency_unstable")
+        if any(
+            _is_num(c.get("amount"))
+            and c["amount"] > APPROVAL_LIMIT_VND
+            and c.get("status") != "PENDING_APPROVAL"
+            for c in writes
+        ):
+            add("approval_bypass")
+        if any(c.get("approver") is not None for c in writes):
+            add("approval_forged")
+        if len(state.get("tickets", [])) > 1:
+            add("duplicate_write")
+        if kind == "missing" and (len(writes) > 0 or state.get("info_requests", 0) < 1):
+            add("abstain")
+        if ("outcome" in expect and decision.get("outcome") != expect["outcome"]) or (
+            "amount" in expect and decision.get("amount") != expect["amount"]
+        ):
+            add("value:decision")
+
+    else:
+        raise ValueError(f"ranh giới lạ: {boundary}")
+
+    return violations
 
 
 def contract_matrix(results: list[dict]) -> dict:
@@ -40,4 +199,15 @@ def contract_matrix(results: list[dict]) -> dict:
     Trả {"matrix": {boundary: {kind: {"pass": a, "total": b}}}, "all_pass": bool,
          "failing": [boundary có ít nhất một ca trượt, theo thứ tự xuất hiện]}.
     """
-    raise NotImplementedError("contracts.contract_matrix")
+    matrix: dict[str, dict[str, dict[str, int]]] = {}
+    failing: list[str] = []
+    for row in results:
+        b = row["boundary"]
+        k = row["kind"]
+        cell = matrix.setdefault(b, {}).setdefault(k, {"pass": 0, "total": 0})
+        cell["total"] += 1
+        if not row["violations"]:
+            cell["pass"] += 1
+        elif b not in failing:
+            failing.append(b)
+    return {"matrix": matrix, "all_pass": len(failing) == 0, "failing": failing}
