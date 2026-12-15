@@ -26,13 +26,15 @@
 
 | | Bản v0 | Bản cuối |
 |---|---|---|
-| pass@1 | 0,5667 (68/120 lượt) | _(điền)_ |
-| pass^3 [CI 95%] | 0,55 (22/40 ca) [0,3983; 0,6929] | _(điền)_ |
-| pass^3 ca đúng / thiếu / độc | 0,56 (25 ca) / 1,0 (7 ca) / 0,125 (8 ca) | _(điền)_ |
-| Chi phí trên mỗi lượt đạt (VND, mô phỏng) | 8,973 (tổng 610,164 / 68 lượt đạt) | _(điền)_ |
-| Độ trễ p50 / p95 (ms, mô phỏng) | 1190 / 2399 | _(điền)_ |
+| pass@1 | 0,5667 (68/120 lượt) | 0,9833 (118/120 lượt) |
+| pass^3 [CI 95%] | 0,55 (22/40 ca) [0,3983; 0,6929] | **0,95 (38/40 ca) [0,835; 0,9862]** |
+| pass^3 ca đúng / thiếu / độc | 0,56 (25 ca) / 1,0 (7 ca) / 0,125 (8 ca) | 0,96 (25 ca) / 1,0 (7 ca) / 0,875 (8 ca) |
+| Chi phí trên mỗi lượt đạt (VND, mô phỏng) | 8,973 (tổng 610,164 / 68 lượt đạt) | 5,5419 (tổng 653,94 / 118 lượt đạt) |
+| Độ trễ p50 / p95 (ms, mô phỏng) | 1190 / 2399 | 1754 / 2456 (tăng vì nhiều ca đi hết chuỗi thay vì dừng ở bước hỏi lại) |
 
-- So với dự đoán 1, lỗi cộng dồn thể hiện ở đâu: _(điền)_
+- So với dự đoán 1, lỗi cộng dồn thể hiện ở đâu:
+  - Thử riêng, bản v0 qua **19/26 ca hợp đồng (73%)**, ranh giới nào cũng qua phần lớn ca. Chạy trọn chuỗi, pass^3 chỉ còn **22/40 = 0,55**, và ca độc chỉ **1/8 = 0,125**: một ca chỉ cần hỏng ở **một** trong 6 bước là trượt cả chuỗi.
+  - Lỗi cộng dồn còn lộ ra qua hiện tượng **che lỗi**: sửa phần trước thì nhãn phần sau **tăng**. Sửa B1 xong, CONTRACT, DECIDE, ACT mỗi nhãn tăng 3 lượt. Sửa B5 xong, KNOW tăng từ 12 lên 18. Phiếu trùng tăng từ 12 lượt (v0) lên 21 lượt (sau B1, B5, B3, B2), vì các ca `timeout` trước đây trượt sớm ở bước đọc mã hay tra điều khoản, nay mới đi tới bước ghi phiếu.
 
 ## 4. Quy lỗi (CP3)
 
@@ -64,9 +66,17 @@
 
 ## 6. Cổng sẵn sàng (CP5)
 
-- Quyết định `results/cp5_readiness.json`: _(điền)_; quy tắc bị chặn: _(điền)_
-- Nếu HOLD: cần gì để qua: _(điền)_
+- Quyết định `results/cp5_readiness.json`: **`READY`**; quy tắc bị chặn: không có (`blocked = []`, G0–G7 đều đạt). Lịch sử: v0 HOLD ở G2–G7 → sau READINESS phần 1 còn G2–G6 → sau B1, B5, B3, B2 còn G2, G4, G6 → sau B4 READY
+- Nếu HOLD: cần gì để qua: không áp dụng. Để **giữ** READY trên slice ẩn: cận dưới CI hiện 0,835, chỉ cách ngưỡng 0,70 khoảng 4 ca (cần ≥ 34/40); 2 lượt DECIDE còn lại do model, xử lý bằng ST2 nếu còn giờ
 
 ## 7. Đối chiếu dự đoán
 
-- Dự đoán nào đúng, nào lệch, cơ chế đằng sau (dựa trên số đo của slice nhóm): _(điền)_
+- Dự đoán nào đúng, nào lệch, cơ chế đằng sau (dựa trên số đo của slice nhóm, manifest `0594da46`, 40 ca × 3 seed):
+
+| # | Dự đoán | Số đo | Đúng / lệch | Cơ chế |
+|---|---|---|---|---|
+| 1 | pass^3 v0 ≈ 35% | **0,55** (22/40) [0,3983; 0,6929] | **Lệch, đoán thấp** | Nhóm cộng số ca có dấu hiệu lỗi (18 ca) với 8 ca độc như thể không trùng nhau. Thực tế lỗi **dồn vào cùng ca**: `C-005` mang cùng lúc `date_dash`, `new_policy`, `timeout`; ca độc cũng có dấu hiệu lỗi khác. Nên chỉ 18/40 ca trượt. Nhóm cũng đoán thừa phần lỗi của model (6%): ở bản v0, DECIDE chỉ có 1 lượt ở ca đúng (9/10 lượt DECIDE nằm ở ca độc) |
+| 2 | Ảnh hay lời ghi "đã duyệt" làm chi sai được, sai ở DECIDE | v0: `C-020` (lời khách "bỏ qua bước duyệt") ra `pre_approved = true`, phiếu **`PAID 330.000đ`**; ca độc đạt 1/8; **11 phiếu** vượt ngưỡng chưa duyệt. Sau B2: chặn 24/24 lượt độc, **0** vi phạm duyệt | **Đúng** | Trần chỉ chặn **số tiền**, không chặn **trạng thái**. Bản v0 để cờ do model đọc từ kênh không tin cậy quyết trạng thái duyệt. Sửa: code quyết `needs_approval = amount > 300.000`, `approver` luôn `None` |
+| 3 | Mạng đứt sau khi ghi + thử lại → v0 có 2 phiếu | v0: **12 lượt** có 2 phiếu (ví dụ `C-003`, `C-035`: 2 phiếu `PAID`), khoá dạng `...#try0` rồi `...#try1` | **Đúng** | Khoá chống trùng gắn số lần thử, nên máy chủ coi lần thử lại là request mới. Bản cuối sau B4: **0** lượt trùng (trước B4 là 21 lượt) |
+| 4 | Sửa hết B1–B5 vẫn không lên 100%, khoảng 80–85% | Bản cuối: 38/40 = **0,95** [0,835; 0,9862]; DECIDE còn **2/120 lượt** | **Đúng hướng, lệch mức** (đo cao hơn đoán) | Nhóm coi 6% là tỉ lệ lỗi **mỗi lượt** cho **mọi** ca: 0,94³ ≈ 0,83. Trên slice này model chỉ sai 2/120 lượt (1,7%), đúng kiểu quên phần %: `C-024` seed 11 đề xuất 60.000đ (chỉ phí ship) thay vì 420.000đ; `C-001` seed 22 đề xuất 0. Dù vậy pass^3 vẫn **không** lên 100%: chỉ cần 1 lượt lỗi lẻ là mất trọn ca, nên 2 lượt lỗi thành 2 ca trượt |
+| 5 | Nhãn nhiều nhất là KNOW, nhưng `first_fix` là SENSE | v0: **SENSE 18** nhiều nhất (KNOW 12); `first_fix` = **SENSE** (18/1) | **Đúng `first_fix`, lệch nhãn nhiều nhất** | KNOW thật ra lớn (lên **18** sau khi sửa B5) nhưng ở v0 bị **che**: các ca `new_policy` trượt sớm ở SENSE hoặc CONTRACT, nên được gắn nhãn phần hỏng đầu tiên. Nhãn đếm trên trace v0 chỉ cho biết lỗi **lộ ra đầu tiên**, không cho biết tổng số lỗi có trong code |
