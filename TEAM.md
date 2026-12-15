@@ -1,11 +1,13 @@
 # Thành viên và phân công · Day 28 Track 3
 
-- Tên nhóm:
-- Mã nhóm (ghi giống hệt trong `TEAM.txt`):
+- Tên nhóm: Dino
+- Mã nhóm (ghi giống hệt trong `TEAM.txt`): DINO
 
 | Họ và tên | MSHV | Vai | Phần việc |
 | --- | --- | --- | --- |
-| | | | |
+| Lý Hà Trân Trân | 2202603968 | P4 | `product/*.py` (sửa B1–B5), `starter/compare.py` |
+| Cung Đức Anh | 2202603814 | P1 + P3 | `starter/contracts.py`, `starter/attribution.py`, ca biên `product/memory.py`, đọc lại diff các bản sửa lỗi |
+| Trịnh Tuấn Phong | 2202603781 | P2 + P5 | `starter/full_chain.py`, `starter/readiness.py`, `REPORT.md`, `READINESS.md`, `DEMO_SCRIPT.md`, điều phối, giữ giờ và tag |
 
 | Mã | Vai | Dẫn chặng | Việc chính |
 | --- | --- | --- | --- |
