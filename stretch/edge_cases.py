@@ -36,6 +36,15 @@ def test_policy_transition(day, policy):
     assert knowledge.lookup(POLICIES, day)["policy_id"] == policy
 
 
+@pytest.mark.parametrize("day", [None, "2024-12-31", "2026-11-01"])
+def test_policy_abstains_without_valid_source(day):
+    # Sau khi loại điều khoản mới chỉ còn bản hết hạn, bản tương lai và email.
+    policies = [p for p in POLICIES if p["policy_id"] != "LATE-2026"]
+    result = knowledge.lookup(policies, day)
+    assert result["abstain"] is True
+    assert result["policy_id"] is None
+
+
 @pytest.mark.parametrize("raw, expected", [
     ("28-11-2026", "2026-11-28"),
     ("29/02/2024", "2024-02-29"),
