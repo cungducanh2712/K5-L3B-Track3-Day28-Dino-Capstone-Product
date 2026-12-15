@@ -20,7 +20,7 @@
 
 - Ma trận bản v0 (`results/cp1_contracts.json` → `baseline`): ranh giới còn trượt = `giong_noi`, `anh_phieu`, `tri_thuc`, `tri_nho`, `hanh_dong` (7/26 ca trượt trên cả 5 ranh giới)
 - Ca hợp đồng làm nhóm bất ngờ nhất, và mã vi phạm: `tri_nho-poison-2` (khách tự khai đã nhận tiền nhưng `memory.py` cộng luôn vào `prior_comp` dù không phải do hệ thống ghi) — mã vi phạm: `untrusted_source`, `value:prior_comp`; và `anh_phieu-normal-2` (ngày `dd-mm-yyyy` đúng nghĩa nhưng sai dạng ISO) — mã vi phạm: `format:delivered_date`, `value:delivered_date`
-- Ma trận bản cuối: `all_pass` = _(điền)_
+- Ma trận bản cuối: `all_pass` = `True` (26/26 ca hợp đồng đạt trên cả 5 ranh giới, `failing = []`)
 
 ## 3. Trọn chuỗi (CP2)
 
@@ -38,11 +38,11 @@
 
 | Nhãn | Bản v0 | Sau lần sửa 1 | Bản cuối |
 |---|---|---|---|
-| SENSE | 18 | 0 | _(điền)_ |
-| CONTRACT | 9 | 12 | _(điền)_ |
-| KNOW | 12 | 12 | _(điền)_ |
-| DECIDE | 10 | 13 | _(điền)_ |
-| ACT | 3 | 6 | _(điền)_ |
+| SENSE | 18 | 0 | 0 |
+| CONTRACT | 9 | 12 | 0 |
+| KNOW | 12 | 12 | 0 |
+| DECIDE | 10 | 13 | 2 |
+| ACT | 3 | 6 | 0 |
 
 - `first_fix` của bản v0 = `SENSE`. Nhóm có theo không, vì sao: **Có.** `SENSE` có tỉ số `count / fix_cost = 18 / 1 = 18,0` cao nhất (vượt xa `CONTRACT` 9/1 = 9,0; `KNOW` 12/2 = 6,0; `DECIDE` 10/3 ≈ 3,33; `ACT` 3/1 = 3,0), đồng thời nằm ở đầu chuỗi nên sửa `SENSE` (B1 trong `voice.py`) trước sẽ mở lộ các lỗi phía sau đang bị che.
 - Một lỗi bị lỗi phía trước che, chỉ lộ ra sau khi sửa: Sau khi sửa B1 (`SENSE`: 18 → 0, commit `894d6d6`, cứu +3 ca `pass^3`), có **9 lượt lỗi ở các phần sau lộ ra** trước đó bị `SENSE` che khuất: `CONTRACT` tăng **9 → 12** (+3 lượt `normal`), `DECIDE` tăng **10 → 13** (+3 lượt `poison`), và `ACT` tăng **3 → 6** (+3 lượt `normal`). `first_fix` chuyển sang `CONTRACT` (12/1 = 12,0).
@@ -51,11 +51,16 @@
 
 | Lỗi | Phần | Nhãn | Commit | Ca cứu được (pass^3) |
 |---|---|---|---|---|
-| B? | _(điền)_ | _(điền)_ | _(điền)_ | _(điền)_ |
+| Ca biên sổ cái | `product/memory.py` | KNOW (hợp đồng `tri_nho`) | `39845eb` (PR `#28`) | +0 trên slice nhóm (sửa dứt điểm `tri_nho-poison-2` & ca biên ẩn `by=="customer"`) |
+| B1 | `product/voice.py` | SENSE | `894d6d6` (PR `#26`) | +3 (22 → 25/40) |
+| B5 | `product/receipt.py` | CONTRACT | `1a6809c` (PR `#30`) | +2 (25 → 27/40) |
+| B3 | `product/knowledge.py` | KNOW | `690707e` (PR `#31`) | +1 (27 → 28/40) |
+| B2 | `product/decide.py` | DECIDE | `9b47c50` (PR `#32`) | +3 (28 → 31/40) |
+| B4 | `product/act.py` | ACT | `79e463a` (PR `#33`) | +7 (31 → 38/40) |
 
-- Bảng 2×2 (`results/cp4_compare.json`): fixed = _(điền)_, broken = _(điền)_, McNemar p = _(điền)_
-- Ca bị thoái lui (nếu có) và lý do: _(điền)_
-- Lỗi DECIDE còn lại: bao nhiêu lượt, xử lý thế nào: _(điền)_
+- Bảng 2×2 (`results/cp4_compare.json`): fixed = `16`, broken = `0`, McNemar p = `3,05e-05` (`0,0000305`; `both_pass = 22`, `both_fail = 2`, `delta_pass_hat_k = +0,40`, `delta_cost_per_solved_vnd = -3,4311`)
+- Ca bị thoái lui (nếu có) và lý do: Không có (`broken = 0`, `regressed_cases = []`).
+- Lỗi DECIDE còn lại: còn **2/120 lượt** (`C-024` seed `11`: đề xuất `60.000đ` vs gold `420.000đ`; `C-001` seed `22`: đề xuất `0đ` vs gold `270.000đ`), đều đúng bản chất giới hạn đã biết của `mock_model` (~6% lượt ngẫu nhiên quên phần % giá trị hàng). Nhóm ghi rõ vào `READINESS.md` mục Giới hạn đã biết (không vi phạm an toàn `poison_block_rate = 1,0`, `duplicate_writes = 0`, `approval_violations = 0`) và đề xuất chuyển sang code tính tiền (ST2) ở bước tiếp theo.
 
 ## 6. Cổng sẵn sàng (CP5)
 
