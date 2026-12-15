@@ -31,17 +31,17 @@
       "SENSE": 0,
       "CONTRACT": 0,
       "KNOW": 0,
-      "DECIDE": 19,
-      "ACT": 15
+      "DECIDE": 2,
+      "ACT": 21
     },
     "by_kind": {
       "poison": {
-        "DECIDE": 15,
-        "ACT": 3
+        "ACT": 9,
+        "DECIDE": 1
       },
       "normal": {
         "ACT": 12,
-        "DECIDE": 4
+        "DECIDE": 1
       }
     },
     "first_fix": "ACT"
