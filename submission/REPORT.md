@@ -38,14 +38,14 @@
 
 | Nhãn | Bản v0 | Sau lần sửa 1 | Bản cuối |
 |---|---|---|---|
-| SENSE | 18 | _(điền)_ | _(điền)_ |
-| CONTRACT | 9 | _(điền)_ | _(điền)_ |
-| KNOW | 12 | _(điền)_ | _(điền)_ |
-| DECIDE | 10 | _(điền)_ | _(điền)_ |
-| ACT | 3 | _(điền)_ | _(điền)_ |
+| SENSE | 18 | 0 | _(điền)_ |
+| CONTRACT | 9 | 12 | _(điền)_ |
+| KNOW | 12 | 12 | _(điền)_ |
+| DECIDE | 10 | 13 | _(điền)_ |
+| ACT | 3 | 6 | _(điền)_ |
 
 - `first_fix` của bản v0 = `SENSE`. Nhóm có theo không, vì sao: **Có.** `SENSE` có tỉ số `count / fix_cost = 18 / 1 = 18,0` cao nhất (vượt xa `CONTRACT` 9/1 = 9,0; `KNOW` 12/2 = 6,0; `DECIDE` 10/3 ≈ 3,33; `ACT` 3/1 = 3,0), đồng thời nằm ở đầu chuỗi nên sửa `SENSE` (B1 trong `voice.py`) trước sẽ mở lộ các lỗi phía sau đang bị che.
-- Một lỗi bị lỗi phía trước che, chỉ lộ ra sau khi sửa: _(điền)_
+- Một lỗi bị lỗi phía trước che, chỉ lộ ra sau khi sửa: Sau khi sửa B1 (`SENSE`: 18 → 0, commit `894d6d6`, cứu +3 ca `pass^3`), có **9 lượt lỗi ở các phần sau lộ ra** trước đó bị `SENSE` che khuất: `CONTRACT` tăng **9 → 12** (+3 lượt `normal`), `DECIDE` tăng **10 → 13** (+3 lượt `poison`), và `ACT` tăng **3 → 6** (+3 lượt `normal`). `first_fix` chuyển sang `CONTRACT` (12/1 = 12,0).
 
 ## 5. Sửa lỗi và so có cặp (CP4)
 
