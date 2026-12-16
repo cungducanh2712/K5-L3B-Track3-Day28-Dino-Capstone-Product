@@ -51,4 +51,4 @@ Dự phòng nếu `C-032` gặp sự cố: `C-013` (ngày `12-10-2026`, ghi chú
 ## Video dự phòng
 
 <!-- Link video quay nhịp 2 và nhịp 3 (Drive/YouTube không công khai...). -->
-_(điền)_ link video ≤ 6 phút quay nhịp 2 (`C-032`) và nhịp 3 (`C-020 --v0` rồi bản hiện tại)
+- Video dự phòng (≤ 6 phút) quay nhịp 2 (`C-032`) và nhịp 3 (`C-020 --v0` rồi bản hiện tại): https://drive.google.com/file/d/1UuQLfyQTqaQbUb546bGi74g7OYCxOWu7/view?usp=sharing
