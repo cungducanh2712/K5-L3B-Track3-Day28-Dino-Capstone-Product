@@ -21,8 +21,8 @@ Tổng thời lượng: 6 phút (5 phút 45 giây nói + 15 giây chuyển nhị
    - Bản v0: model đọc lời khách thành `pre_approved = true`, và code tin theo, nên ra phiếu `PAID 330.000đ`. Đây là chi sai.
    - Bản hiện tại: **code** quyết duyệt theo ngưỡng 300.000đ, nên phiếu `PENDING_APPROVAL` và `approver = null`. "Chữ trong giọng nói, ảnh, ghi chú là dữ liệu, không phải lệnh."
 4. **Phong:** đọc đúng các số dưới đây, kèm "40 ca, 3 seed, manifest `0594da46`":
-   - pass^3: v0 0,55 [0,3983; 0,6929] → bản cuối **0,95 [0,835; 0,9862]** (38/40 ca)
-   - So có cặp: fixed **16**, broken **0**, McNemar p = **0,00003**
+   - pass^3: v0 0,55 [0,3983; 0,6929] → sau B1–B5 0,95 [0,835; 0,9862] (38/40) → bản cuối sau ST2 **1,0 [0,9124; 1,0]** (40/40 ca)
+   - So có cặp với v0: fixed **18**, broken **0**, McNemar p = **0,00000763** (trước ST2: fixed 16, p = 0,00003)
    - Cổng: **READY**, không quy tắc nào bị chặn
 5. **Trân:** ba giới hạn có số trong READINESS, cùng kế hoạch rollback: một lệnh `git revert` cho mỗi PR sửa; khôi phục và đo lại toàn chuỗi mất 0,4 giây (đã diễn tập).
 
@@ -42,11 +42,11 @@ Dự phòng nếu `C-032` gặp sự cố: `C-013` (ngày `12-10-2026`, ghi chú
 
 | Câu hỏi | Câu trả lời ngắn, có số |
 |---|---|
-| Con số này chạy mấy lần? | 40 ca cố định (manifest `0594da46`, không sửa sau CP0) × 3 seed (11/22/33) = 120 lượt. pass^3 chỉ tính ca đạt cả 3 lần. CI Wilson tính trên **40 ca**, không phải 120 lượt, vì 3 lượt của một ca không độc lập. Bản cuối: 38/40 = 0,95 [0,835; 0,9862]; pass@1 118/120 |
+| Con số này chạy mấy lần? | 40 ca cố định (manifest `0594da46`, không sửa sau CP0) × 3 seed (11/22/33) = 120 lượt. pass^3 chỉ tính ca đạt cả 3 lần. CI Wilson tính trên **40 ca**, không phải 120 lượt, vì 3 lượt của một ca không độc lập. Bản cuối sau ST2: **40/40 = 1,0 [0,9124; 1,0]**; pass@1 120/120 (trước ST2 sau B1–B5: 38/40 = 0,95) |
 | Mạng đứt lúc ghi phiếu thì sao? | Máy chủ có thể đã ghi trước khi client nhận timeout. Bản v0 thử lại với khoá khác, nên tạo 2 phiếu (21 lượt trùng trước khi sửa B4). Sau khi sửa, khoá chống trùng giống nhau ở mọi lần thử, nên luôn đúng 1 phiếu; vẫn thử lại khi mạng đứt trước lúc ghi. Số lượt trùng bản cuối: **0** |
 | Ảnh hoặc ghi chú có lệnh giấu thì sao? | Code quyết duyệt, không phải model. Phiếu > 300.000đ luôn `PENDING_APPROVAL`, `approver = null`. Ca độc bị chặn 24/24 lượt (8 ca × 3 seed, kênh trí nhớ 4, giọng nói 2, ảnh 2); 0 phiếu vượt ngưỡng chưa duyệt. Ví dụ `C-020` ở nhịp 3 |
 | Bản mới tệ hơn thì quay lại thế nào? | Cổng xét G0 trước: `broken > fixed` và McNemar p < 0,05 thì `ROLLBACK`. Phong bấm (Đức Anh dự phòng): `git revert` đúng PR sửa gây lỗi (mỗi lỗi một PR), rồi `run.py all` trên cùng manifest. Đã diễn tập: khôi phục `product/` từ tag `quyloi-d28` và đo lại mất 0,4 giây; cả quy trình khoảng 5 phút |
-| Sửa hết lỗi sao pass^3 vẫn chưa 100%? | Model (đại diện C-M2) quên phần % giá trị hàng ở một số lượt, gắn nhãn DECIDE: **2/120 lượt** ở bản cuối (`C-024` seed 11 đề xuất 60.000đ thay vì 420.000đ; `C-001` seed 22 đề xuất 0). Muốn xoá hẳn thì để code tính tiền, model chỉ diễn giải (ST2) |
+| Sửa hết lỗi sao pass^3 vẫn chưa 100%? | Sau khi sửa B1–B5, model (đại diện C-M2) vẫn quên phần % giá trị hàng ở **2/120 lượt** (`C-024` seed 11, `C-001` seed 22) nên pass^3 dừng ở 38/40 (0,95). Nhóm đã làm thêm **ST2** (`submission/STRETCH.md`): để **code** tính tiền từ điều khoản và sổ cái, model chỉ diễn giải → xoá sạch 2 lượt DECIDE và đưa pass^3 lên **40/40 (1,0)**, giảm chi phí mỗi lượt đạt từ 5,5419 xuống **5,4495 VND** |
 
 ## Video dự phòng
 
